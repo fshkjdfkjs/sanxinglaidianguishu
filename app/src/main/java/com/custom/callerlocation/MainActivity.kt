@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,13 +27,13 @@ class MainActivity : AppCompatActivity() {
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(64, 140, 64, 64)
+            setPadding(64, 120, 64, 64)
         }
 
         val title = TextView(this).apply {
             text = "台版三星 · 离线来电归属地"
             textSize = 22f
-            setPadding(0, 0, 0, 48)
+            setPadding(0, 0, 0, 40)
         }
 
         val overlayBtn = Button(this).apply {
@@ -63,8 +64,30 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val posLabel = TextView(this).apply {
+            text = "悬浮窗垂直高度（预览时也可直接用手指拖动）：${LocationScreeningService.getSavedY(this@MainActivity)}"
+            textSize = 14f
+            setPadding(0, 48, 0, 16)
+        }
+
+        val seekBar = SeekBar(this).apply {
+            max = 1800
+            progress = LocationScreeningService.getSavedY(this@MainActivity)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
+                    val safeY = value.coerceAtLeast(80)
+                    posLabel.text = "悬浮窗垂直高度（预览时也可直接用手指拖动）：$safeY"
+                    if (fromUser) {
+                        LocationScreeningService.saveY(this@MainActivity, safeY)
+                    }
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+
         val testBtn = Button(this).apply {
-            text = "3. 点击预览悬浮窗效果"
+            text = "3. 弹出悬浮窗预览（可按住上下拖动）"
             setOnClickListener {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
                     Toast.makeText(this@MainActivity, "请先完成第 1 步开启悬浮窗权限", Toast.LENGTH_SHORT).show()
@@ -80,6 +103,8 @@ class MainActivity : AppCompatActivity() {
         layout.addView(title)
         layout.addView(overlayBtn)
         layout.addView(roleBtn)
+        layout.addView(posLabel)
+        layout.addView(seekBar)
         layout.addView(testBtn)
         setContentView(layout)
     }
